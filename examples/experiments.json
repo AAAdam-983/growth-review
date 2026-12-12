@@ -1,0 +1,65 @@
+[
+  {
+    "id": "onboarding",
+    "title": "Checklist onboarding",
+    "question": "Will a guided setup checklist help new workspaces reach activation?",
+    "assumption": "The treatment adds a checklist with a clear first action after signup.",
+    "target_per_arm": 2000,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015,
+    "control": {"users": 2400, "activated": 720, "contacts": 180},
+    "treatment": {"users": 2396, "activated": 930, "contacts": 163},
+    "segments": [
+      {"name": "Self-serve", "control": {"users": 1680, "activated": 490, "contacts": 128}, "treatment": {"users": 1680, "activated": 670, "contacts": 115}},
+      {"name": "Sales-assisted", "control": {"users": 720, "activated": 230, "contacts": 52}, "treatment": {"users": 716, "activated": 260, "contacts": 48}}
+    ]
+  },
+  {
+    "id": "support-pressure",
+    "title": "Skip setup screens",
+    "question": "Can we shorten setup without increasing support demand?",
+    "assumption": "The treatment skips the guided configuration screens during signup.",
+    "target_per_arm": 2000,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015,
+    "control": {"users": 2400, "activated": 720, "contacts": 180},
+    "treatment": {"users": 2410, "activated": 905, "contacts": 300},
+    "segments": []
+  },
+  {
+    "id": "small-lift",
+    "title": "Welcome email rewrite",
+    "question": "Does a shorter welcome email improve workspace activation?",
+    "assumption": "The variant replaces a long product tour with a single next action.",
+    "target_per_arm": 2000,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015,
+    "control": {"users": 2500, "activated": 775, "contacts": 130},
+    "treatment": {"users": 2510, "activated": 804, "contacts": 128},
+    "segments": []
+  },
+  {
+    "id": "early-read",
+    "title": "Template chooser · early read",
+    "question": "Does a suggested starter template improve time to first use?",
+    "assumption": "The observation window is still open and traffic continues to accumulate.",
+    "target_per_arm": 2000,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015,
+    "control": {"users": 340, "activated": 102, "contacts": 19},
+    "treatment": {"users": 335, "activated": 150, "contacts": 21},
+    "segments": []
+  },
+  {
+    "id": "allocation",
+    "title": "Feature tip · allocation fault",
+    "question": "Is the new feature tip increasing activation?",
+    "assumption": "The allocation was designed to split traffic evenly between the arms.",
+    "target_per_arm": 2000,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015,
+    "control": {"users": 2200, "activated": 740, "contacts": 148},
+    "treatment": {"users": 2920, "activated": 1181, "contacts": 198},
+    "segments": []
+  }
+]

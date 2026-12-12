@@ -1,0 +1,512 @@
+{
+  "scenarios": [
+    {
+      "experiment": {
+        "id": "onboarding",
+        "title": "Checklist onboarding",
+        "question": "Will a guided setup checklist help new workspaces reach activation?",
+        "assumption": "The treatment adds a checklist with a clear first action after signup.",
+        "target_per_arm": 2000,
+        "minimum_lift": 0.02,
+        "contact_cap": 0.015,
+        "control": {
+          "users": 2400,
+          "activated": 720,
+          "contacts": 180
+        },
+        "treatment": {
+          "users": 2396,
+          "activated": 930,
+          "contacts": 163
+        },
+        "segments": [
+          {
+            "name": "Self-serve",
+            "control": {
+              "users": 1680,
+              "activated": 490,
+              "contacts": 128
+            },
+            "treatment": {
+              "users": 1680,
+              "activated": 670,
+              "contacts": 115
+            }
+          },
+          {
+            "name": "Sales-assisted",
+            "control": {
+              "users": 720,
+              "activated": 230,
+              "contacts": 52
+            },
+            "treatment": {
+              "users": 716,
+              "activated": 260,
+              "contacts": 48
+            }
+          }
+        ]
+      },
+      "verdict": "staged rollout",
+      "reason": "Activation clears the practical lift target and the support guardrail holds.",
+      "results": {
+        "primary": {
+          "control": 0.3,
+          "treatment": 0.38814691151919867,
+          "lift": 0.08814691151919868,
+          "low": 0.06130030654848172,
+          "high": 0.11481676343450822
+        },
+        "guardrail": {
+          "control": 0.075,
+          "treatment": 0.06803005008347246,
+          "lift": -0.0069699499165275375,
+          "low": -0.021619161176276894,
+          "high": 0.007654152564304838
+        }
+      },
+      "gates": [
+        {
+          "id": "traffic",
+          "label": "Assignment integrity",
+          "state": "pass",
+          "detail": "50/50 allocation check · p = 0.954"
+        },
+        {
+          "id": "sample",
+          "label": "Planned sample",
+          "state": "pass",
+          "detail": "2,396 in the smaller arm · target 2,000"
+        },
+        {
+          "id": "primary",
+          "label": "Activation lift",
+          "state": "pass",
+          "detail": "95% CI lower bound +6.13 pp · target +2.00 pp"
+        },
+        {
+          "id": "guardrail",
+          "label": "Support contact cap",
+          "state": "pass",
+          "detail": "95% CI upper bound +0.77 pp · cap +1.50 pp"
+        }
+      ],
+      "segments": [
+        {
+          "name": "Self-serve",
+          "users": 3360,
+          "lift": 0.10714285714285715
+        },
+        {
+          "name": "Sales-assisted",
+          "users": 1436,
+          "lift": 0.04368404717566732
+        }
+      ],
+      "memo": {
+        "mode": "demo",
+        "summary": "Activation clears the practical lift target and the support guardrail holds.",
+        "next_step": "Roll out to 10% of eligible workspaces, then review support contacts before expanding.",
+        "facts": [
+          {
+            "id": "primary",
+            "value": "95% CI lower bound +6.13 pp · target +2.00 pp"
+          },
+          {
+            "id": "guardrail",
+            "value": "95% CI upper bound +0.77 pp · cap +1.50 pp"
+          }
+        ],
+        "review": [
+          {
+            "status": "revise",
+            "feedback": [
+              "Include the required evidence: guardrail."
+            ]
+          },
+          {
+            "status": "pass",
+            "feedback": []
+          }
+        ]
+      }
+    },
+    {
+      "experiment": {
+        "id": "support-pressure",
+        "title": "Skip setup screens",
+        "question": "Can we shorten setup without increasing support demand?",
+        "assumption": "The treatment skips the guided configuration screens during signup.",
+        "target_per_arm": 2000,
+        "minimum_lift": 0.02,
+        "contact_cap": 0.015,
+        "control": {
+          "users": 2400,
+          "activated": 720,
+          "contacts": 180
+        },
+        "treatment": {
+          "users": 2410,
+          "activated": 905,
+          "contacts": 300
+        },
+        "segments": []
+      },
+      "verdict": "stop",
+      "reason": "The increase in support contacts exceeds the allowed cap.",
+      "results": {
+        "primary": {
+          "control": 0.3,
+          "treatment": 0.3755186721991701,
+          "lift": 0.07551867219917013,
+          "low": 0.04881421884408586,
+          "high": 0.10207075774905844
+        },
+        "guardrail": {
+          "control": 0.075,
+          "treatment": 0.12448132780082988,
+          "lift": 0.04948132780082988,
+          "low": 0.03261361717967153,
+          "high": 0.06643330871992359
+        }
+      },
+      "gates": [
+        {
+          "id": "traffic",
+          "label": "Assignment integrity",
+          "state": "pass",
+          "detail": "50/50 allocation check · p = 0.885"
+        },
+        {
+          "id": "sample",
+          "label": "Planned sample",
+          "state": "pass",
+          "detail": "2,400 in the smaller arm · target 2,000"
+        },
+        {
+          "id": "primary",
+          "label": "Activation lift",
+          "state": "pass",
+          "detail": "95% CI lower bound +4.88 pp · target +2.00 pp"
+        },
+        {
+          "id": "guardrail",
+          "label": "Support contact cap",
+          "state": "fail",
+          "detail": "95% CI upper bound +6.64 pp · cap +1.50 pp"
+        }
+      ],
+      "segments": [],
+      "memo": {
+        "mode": "demo",
+        "summary": "The increase in support contacts exceeds the allowed cap.",
+        "next_step": "Keep the control and investigate the failed metric with Support and Product.",
+        "facts": [
+          {
+            "id": "primary",
+            "value": "95% CI lower bound +4.88 pp · target +2.00 pp"
+          },
+          {
+            "id": "guardrail",
+            "value": "95% CI upper bound +6.64 pp · cap +1.50 pp"
+          }
+        ],
+        "review": [
+          {
+            "status": "revise",
+            "feedback": [
+              "Include the required evidence: guardrail."
+            ]
+          },
+          {
+            "status": "pass",
+            "feedback": []
+          }
+        ]
+      }
+    },
+    {
+      "experiment": {
+        "id": "small-lift",
+        "title": "Welcome email rewrite",
+        "question": "Does a shorter welcome email improve workspace activation?",
+        "assumption": "The variant replaces a long product tour with a single next action.",
+        "target_per_arm": 2000,
+        "minimum_lift": 0.02,
+        "contact_cap": 0.015,
+        "control": {
+          "users": 2500,
+          "activated": 775,
+          "contacts": 130
+        },
+        "treatment": {
+          "users": 2510,
+          "activated": 804,
+          "contacts": 128
+        },
+        "segments": []
+      },
+      "verdict": "iterate",
+      "reason": "The experiment has not established both a meaningful lift and acceptable support demand.",
+      "results": {
+        "primary": {
+          "control": 0.31,
+          "treatment": 0.3203187250996016,
+          "lift": 0.010318725099601578,
+          "low": -0.015405419900945686,
+          "high": 0.03602166672682221
+        },
+        "guardrail": {
+          "control": 0.052,
+          "treatment": 0.05099601593625498,
+          "lift": -0.0010039840637450156,
+          "low": -0.013317613913034215,
+          "high": 0.011297156952000469
+        }
+      },
+      "gates": [
+        {
+          "id": "traffic",
+          "label": "Assignment integrity",
+          "state": "pass",
+          "detail": "50/50 allocation check · p = 0.888"
+        },
+        {
+          "id": "sample",
+          "label": "Planned sample",
+          "state": "pass",
+          "detail": "2,500 in the smaller arm · target 2,000"
+        },
+        {
+          "id": "primary",
+          "label": "Activation lift",
+          "state": "fail",
+          "detail": "95% CI lower bound -1.54 pp · target +2.00 pp"
+        },
+        {
+          "id": "guardrail",
+          "label": "Support contact cap",
+          "state": "pass",
+          "detail": "95% CI upper bound +1.13 pp · cap +1.50 pp"
+        }
+      ],
+      "segments": [],
+      "memo": {
+        "mode": "demo",
+        "summary": "The experiment has not established both a meaningful lift and acceptable support demand.",
+        "next_step": "Keep the control, refine the hypothesis, and define a fresh fixed-horizon test.",
+        "facts": [
+          {
+            "id": "primary",
+            "value": "95% CI lower bound -1.54 pp · target +2.00 pp"
+          },
+          {
+            "id": "guardrail",
+            "value": "95% CI upper bound +1.13 pp · cap +1.50 pp"
+          }
+        ],
+        "review": [
+          {
+            "status": "revise",
+            "feedback": [
+              "Include the required evidence: guardrail."
+            ]
+          },
+          {
+            "status": "pass",
+            "feedback": []
+          }
+        ]
+      }
+    },
+    {
+      "experiment": {
+        "id": "early-read",
+        "title": "Template chooser · early read",
+        "question": "Does a suggested starter template improve time to first use?",
+        "assumption": "The observation window is still open and traffic continues to accumulate.",
+        "target_per_arm": 2000,
+        "minimum_lift": 0.02,
+        "contact_cap": 0.015,
+        "control": {
+          "users": 340,
+          "activated": 102,
+          "contacts": 19
+        },
+        "treatment": {
+          "users": 335,
+          "activated": 150,
+          "contacts": 21
+        },
+        "segments": []
+      },
+      "verdict": "wait",
+      "reason": "The planned sample size has not been reached in both arms.",
+      "results": {
+        "primary": {
+          "control": 0.3,
+          "treatment": 0.44776119402985076,
+          "lift": 0.14776119402985077,
+          "low": 0.0748630498922209,
+          "high": 0.2185156603069072
+        },
+        "guardrail": {
+          "control": 0.05588235294117647,
+          "treatment": 0.0626865671641791,
+          "lift": 0.006804214223002626,
+          "low": -0.029791913827733746,
+          "high": 0.04379959265584612
+        }
+      },
+      "gates": [
+        {
+          "id": "traffic",
+          "label": "Assignment integrity",
+          "state": "pass",
+          "detail": "50/50 allocation check · p = 0.847"
+        },
+        {
+          "id": "sample",
+          "label": "Planned sample",
+          "state": "wait",
+          "detail": "335 in the smaller arm · target 2,000"
+        },
+        {
+          "id": "primary",
+          "label": "Activation lift",
+          "state": "pending",
+          "detail": "95% CI lower bound +7.49 pp · target +2.00 pp"
+        },
+        {
+          "id": "guardrail",
+          "label": "Support contact cap",
+          "state": "pending",
+          "detail": "95% CI upper bound +4.38 pp · cap +1.50 pp"
+        }
+      ],
+      "segments": [],
+      "memo": {
+        "mode": "demo",
+        "summary": "The planned sample size has not been reached in both arms.",
+        "next_step": "Keep allocation unchanged and review again after both arms reach the planned sample.",
+        "facts": [
+          {
+            "id": "traffic",
+            "value": "50/50 allocation check · p = 0.847"
+          },
+          {
+            "id": "sample",
+            "value": "335 in the smaller arm · target 2,000"
+          }
+        ],
+        "review": [
+          {
+            "status": "revise",
+            "feedback": [
+              "Include the required evidence: sample."
+            ]
+          },
+          {
+            "status": "pass",
+            "feedback": []
+          }
+        ]
+      }
+    },
+    {
+      "experiment": {
+        "id": "allocation",
+        "title": "Feature tip · allocation fault",
+        "question": "Is the new feature tip increasing activation?",
+        "assumption": "The allocation was designed to split traffic evenly between the arms.",
+        "target_per_arm": 2000,
+        "minimum_lift": 0.02,
+        "contact_cap": 0.015,
+        "control": {
+          "users": 2200,
+          "activated": 740,
+          "contacts": 148
+        },
+        "treatment": {
+          "users": 2920,
+          "activated": 1181,
+          "contacts": 198
+        },
+        "segments": []
+      },
+      "verdict": "audit",
+      "reason": "Assignment is inconsistent with the planned 50/50 split.",
+      "results": {
+        "primary": {
+          "control": 0.33636363636363636,
+          "treatment": 0.40445205479452057,
+          "lift": 0.0680884184308842,
+          "low": 0.04139494915307633,
+          "high": 0.09452639754251406
+        },
+        "guardrail": {
+          "control": 0.06727272727272728,
+          "treatment": 0.06780821917808219,
+          "lift": 0.0005354919053549151,
+          "low": -0.013594332065950754,
+          "high": 0.014274325146072003
+        }
+      },
+      "gates": [
+        {
+          "id": "traffic",
+          "label": "Assignment integrity",
+          "state": "fail",
+          "detail": "50/50 allocation check · p = 8.11e-24"
+        },
+        {
+          "id": "sample",
+          "label": "Planned sample",
+          "state": "pass",
+          "detail": "2,200 in the smaller arm · target 2,000"
+        },
+        {
+          "id": "primary",
+          "label": "Activation lift",
+          "state": "pending",
+          "detail": "95% CI lower bound +4.14 pp · target +2.00 pp"
+        },
+        {
+          "id": "guardrail",
+          "label": "Support contact cap",
+          "state": "pending",
+          "detail": "95% CI upper bound +1.43 pp · cap +1.50 pp"
+        }
+      ],
+      "segments": [],
+      "memo": {
+        "mode": "demo",
+        "summary": "Assignment is inconsistent with the planned 50/50 split.",
+        "next_step": "Pause the readout and reconcile assignment and measurement logs.",
+        "facts": [
+          {
+            "id": "traffic",
+            "value": "50/50 allocation check · p = 8.11e-24"
+          },
+          {
+            "id": "sample",
+            "value": "2,200 in the smaller arm · target 2,000"
+          }
+        ],
+        "review": [
+          {
+            "status": "revise",
+            "feedback": [
+              "Include the required evidence: sample."
+            ]
+          },
+          {
+            "status": "pass",
+            "feedback": []
+          }
+        ]
+      }
+    }
+  ]
+}
