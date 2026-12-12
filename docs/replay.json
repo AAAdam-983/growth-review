@@ -1,0 +1,129 @@
+{
+  "contract": {
+    "as_of": "2026-12-10T00:00:00+00:00",
+    "window_days": 7,
+    "target_per_arm": 4,
+    "minimum_lift": 0.02,
+    "contact_cap": 0.015
+  },
+  "receipt": "8c2ad58b12860b782c2b4f4da38f1929b9b9f5386d88d8bfcd4dfa168bf003f8",
+  "status": "audit",
+  "reason": "One workspace was assigned to both arms in the same experiment.",
+  "counts": {
+    "submitted_rows": 25,
+    "observed_rows": 24,
+    "assigned": {
+      "control": 5,
+      "treatment": 5
+    },
+    "mature": {
+      "control": 4,
+      "treatment": 4
+    },
+    "pending_workspaces": 2,
+    "conflicted_workspaces": 1,
+    "allocation_p": 1.0,
+    "future_rows": 1,
+    "repeated_assignments": 1,
+    "duplicate_outcomes": 1,
+    "orphan_outcomes": 1,
+    "before_assignment": 1,
+    "after_window": 1,
+    "immature_outcomes": 1,
+    "conflicted_outcomes": 1
+  },
+  "analysis": {
+    "experiment": {
+      "id": "event-replay",
+      "title": "Event log replay",
+      "question": "What decision follows from the observed assignments?",
+      "assumption": "Each included workspace has a complete post-assignment observation window.",
+      "target_per_arm": 4,
+      "minimum_lift": 0.02,
+      "contact_cap": 0.015,
+      "control": {
+        "users": 4,
+        "activated": 1,
+        "contacts": 0
+      },
+      "treatment": {
+        "users": 4,
+        "activated": 3,
+        "contacts": 1
+      },
+      "segments": []
+    },
+    "verdict": "audit",
+    "reason": "One workspace was assigned to both arms in the same experiment.",
+    "results": {
+      "primary": {
+        "control": 0.25,
+        "treatment": 0.75,
+        "lift": 0.5,
+        "low": -0.13548840058295153,
+        "high": 0.7890832680847557
+      },
+      "guardrail": {
+        "control": 0.0,
+        "treatment": 0.25,
+        "lift": 0.25,
+        "low": -0.2808272784865774,
+        "high": 0.6993581574175981
+      }
+    },
+    "gates": [
+      {
+        "id": "traffic",
+        "label": "Assignment integrity",
+        "state": "fail",
+        "detail": "One workspace was assigned to both arms in the same experiment."
+      },
+      {
+        "id": "sample",
+        "label": "Planned sample",
+        "state": "pass",
+        "detail": "4 in the smaller arm · target 4"
+      },
+      {
+        "id": "primary",
+        "label": "Activation lift",
+        "state": "pending",
+        "detail": "95% CI lower bound -13.55 pp · target +2.00 pp"
+      },
+      {
+        "id": "guardrail",
+        "label": "Support contact cap",
+        "state": "pending",
+        "detail": "95% CI upper bound +69.94 pp · cap +1.50 pp"
+      }
+    ],
+    "segments": [],
+    "memo": {
+      "mode": "demo",
+      "summary": "One workspace was assigned to both arms in the same experiment.",
+      "next_step": "Pause the readout and reconcile assignment and measurement logs.",
+      "facts": [
+        {
+          "id": "traffic",
+          "value": "One workspace was assigned to both arms in the same experiment."
+        },
+        {
+          "id": "sample",
+          "value": "4 in the smaller arm · target 4"
+        }
+      ],
+      "review": [
+        {
+          "status": "revise",
+          "feedback": [
+            "Include the required evidence: sample."
+          ]
+        },
+        {
+          "status": "pass",
+          "feedback": []
+        }
+      ]
+    }
+  }
+}

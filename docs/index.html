@@ -50,6 +50,28 @@
         <button class="action" type="submit">Analyze sample</button>
       </form>
     </details>
+    <details id="replay-panel" class="panel custom" hidden>
+      <summary>Replay a JSONL event log</summary>
+      <p class="page-label replay-help">Use an explicit UTC offset for the cutoff and timestamps. Assignment and outcome rows can arrive in any order.</p>
+      <form id="replay-form">
+        <fieldset>
+          <legend>Event source</legend>
+          <label>JSONL event file <input name="events" type="file" accept=".jsonl,application/x-ndjson" required></label>
+          <label>Cutoff instant <input name="cutoff" value="2026-12-10T00:00:00Z" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Observation</legend>
+          <label>Window (days) <input name="window" type="number" min="1" max="90" value="7" required></label>
+          <label>Target per arm <input name="target" type="number" min="1" value="4" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Decision thresholds</legend>
+          <label>Minimum activation lift (pp) <input name="lift" type="number" min=".01" max="99" step=".01" value="2" required></label>
+          <label>Support contact cap (pp) <input name="cap" type="number" min="0" max="99" step=".01" value="1.5" required></label>
+        </fieldset>
+        <button class="action" type="submit">Replay events</button>
+      </form>
+    </details>
     <p class="status" id="status" aria-live="polite"></p>
   </main>
 </body>

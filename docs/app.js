@@ -6,9 +6,11 @@ const safe = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "
 const labels = {
   onboarding: "Checklist onboarding", "support-pressure": "Support cost", "small-lift": "Small lift",
   "early-read": "Early read", allocation: "Allocation fault", custom: "Custom sample",
+  "event-replay": "Event replay", "replay-upload": "Uploaded log",
 };
 const gateLabels = { pass: "Pass", fail: "Blocked", wait: "Wait", pending: "Pending" };
 let scenarios = [];
+const replays = {};
 let selected = "onboarding";
 let claudeReady = false;
 const percent = (value) => (value * 100).toFixed(1) + "%";
@@ -17,7 +19,7 @@ const count = (value) => value.toLocaleString("en-US");
 const titleCase = (value) => value[0].toUpperCase() + value.slice(1);
 
 function scenario() {
-  return scenarios.find((item) => item.experiment.id === selected);
+  return replays[selected]?.analysis || scenarios.find((item) => item.experiment.id === selected);
 }
 
 function chart(report) {
@@ -52,14 +54,39 @@ function segmentView(segments) {
       points(segment.lift) + '</td></tr>').join("") + '</tbody></table></section>';
 }
 
+function receiptView(replayed) {
+  const c = replayed.counts;
+  const facts = [
+    ["Rows in snapshot", c.observed_rows],
+    ["Mature workspaces", c.mature.control + c.mature.treatment],
+    ["Cross-arm conflicts", c.conflicted_workspaces],
+    ["Pending workspaces", c.pending_workspaces],
+    ["Duplicate outcomes", c.duplicate_outcomes],
+    ["Outcomes outside window", c.before_assignment + c.after_window],
+  ];
+  return '<section class="panel receipt"><div class="chart-head"><h3>Replay receipt</h3><span class="page-label">' +
+    replayed.contract.window_days + '-day window</span></div><div class="receipt-grid">' +
+    facts.map(([label, value]) => '<span><strong>' + count(value) + '</strong>' + label + '</span>').join("") +
+    '</div><p class="page-label">Cutoff ' + safe(replayed.contract.as_of) + '</p>' +
+    '<details><summary>View SHA-256 receipt</summary><code>' + safe(replayed.receipt) + '</code></details></section>';
+}
+
 function render() {
   const report = scenario();
-  if (!report) return;
-  byId("scenarios").innerHTML = scenarios.map((item) => {
-    const exp = item.experiment;
-    return '<button class="scenario" data-scenario="' + safe(exp.id) + '" aria-pressed="' +
-      (exp.id === selected) + '">' + safe(labels[exp.id] || exp.title) + '</button>';
+  const replayed = replays[selected];
+  if (!report && !replayed) return;
+  const choices = scenarios.map(({ experiment }) => [experiment.id, experiment.title]);
+  for (const key of Object.keys(replays)) choices.push([key, labels[key]]);
+  byId("scenarios").innerHTML = choices.map(([id, title]) => {
+    return '<button class="scenario" data-scenario="' + safe(id) + '" aria-pressed="' +
+      (id === selected) + '">' + safe(labels[id] || title) + '</button>';
   }).join("");
+  if (!report) {
+    byId("report").innerHTML = '<section class="decision"><div><p class="decision-label">Event log replay</p>' +
+      '<h2>' + safe(titleCase(replayed.status)) + '</h2><p>' + safe(replayed.reason) + '</p></div></section>' +
+      receiptView(replayed);
+    return;
+  }
   const exp = report.experiment;
   const gates = report.gates.map((gate) => '<li class="gate"><div><strong>' + safe(gate.label) +
     '</strong><small>' + safe(gate.detail) + '</small></div><span class="badge ' + safe(gate.state) + '">' +
@@ -74,16 +101,18 @@ function render() {
     '<div class="grid"><div class="stack"><div class="two-metrics">' +
     metric("Activation", report.results.primary, report.gates[2]) +
     metric("Support contacts", report.results.guardrail, report.gates[3]) + '</div>' +
-    '<section class="panel"><div class="chart-head"><h3>Effect intervals</h3><span class="page-label">' +
+    '<section class="panel"><div class="chart-head"><h3>' +
+    (["audit", "wait"].includes(report.verdict) ? "Observed intervals · diagnostic" : "Effect intervals") +
+    '</h3><span class="page-label">' +
     count(exp.control.users + exp.treatment.users) + ' users</span></div>' + chart(report) +
     '<p class="chart-foot">Purple bars: 95% intervals. Amber markers: decision thresholds.</p></section>' +
-    segmentView(report.segments) + '</div><div class="stack">' +
+    segmentView(report.segments) + (replayed ? receiptView(replayed) : "") + '</div><div class="stack">' +
     '<section class="panel"><div class="chart-head"><h3>Decision checks</h3><span class="page-label">Fixed horizon</span></div>' +
     '<ul class="gate-list">' + gates + '</ul></section>' +
     '<section class="panel memo"><div class="chart-head"><h3>Decision memo</h3><span class="page-label">' +
     (report.memo.mode === "claude" ? "Claude + policy review" : "Simulated writer + policy review") + '</span></div>' +
     '<p>' + safe(report.memo.next_step) + '</p><ol>' + review + '</ol>' +
-    (claudeReady && exp.id !== "custom" ? '<button class="action" id="claude-review">Review with Claude</button>' : '') +
+    (claudeReady && !replayed && exp.id !== "custom" ? '<button class="action" id="claude-review">Review with Claude</button>' : '') +
     '</section></div></div>';
 }
 
@@ -155,22 +184,63 @@ byId("custom-form").addEventListener("submit", async (event) => {
   }
 });
 
+byId("replay-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const submit = form.querySelector('button[type="submit"]');
+  const input = new FormData(form);
+  const file = input.get("events");
+  if (!file.size || file.size > 5_000_000) {
+    byId("status").textContent = "Choose an event log between 1 byte and 5 MB.";
+    return;
+  }
+  submit.disabled = true;
+  byId("status").textContent = "Reconstructing cohorts and checking assignment integrity…";
+  try {
+    const events = (await file.text()).split(/\r?\n/).flatMap((line, i) => {
+      if (!line.trim()) return [];
+      try { return [JSON.parse(line)]; } catch { throw new Error("Invalid JSON on line " + (i + 1) + "."); }
+    });
+    replays["replay-upload"] = await request("/api/replay", {
+      events, as_of: input.get("cutoff"), window_days: Number(input.get("window")),
+      target_per_arm: Number(input.get("target")), minimum_lift: Number(input.get("lift")) / 100,
+      contact_cap: Number(input.get("cap")) / 100, use_model: claudeReady,
+    });
+    selected = "replay-upload";
+    render();
+    byId("status").textContent = "Replay complete. The receipt records the cutoff and case diagnostics.";
+  } catch (error) {
+    byId("status").textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 async function start() {
   try {
     const response = await fetch("./data.json");
     if (!response.ok) throw new Error("The experiment scenarios could not be loaded.");
     scenarios = (await response.json()).scenarios;
+    try { replays["event-replay"] = await requestJson("./replay.json"); } catch {}
     render();
     if (location.hostname.endsWith(".github.io")) return;
     const health = await fetch("/api/status");
     if (health.ok) {
-      claudeReady = (await health.json()).claude_ready;
+      const config = await health.json();
+      claudeReady = config.claude_ready;
       byId("custom-panel").hidden = false;
+      byId("replay-panel").hidden = !config.event_replay;
       if (claudeReady) byId("environment").textContent = "Claude connected";
       render();
     }
   } catch (error) {
     if (!scenarios.length) byId("report").textContent = error.message;
   }
+}
+
+async function requestJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Could not load replay data.");
+  return response.json();
 }
 start();

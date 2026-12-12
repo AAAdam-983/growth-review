@@ -105,18 +105,33 @@ def points(value: float, *, signed: bool = False) -> str:
     return f"{value * 100:{fmt}} pp"
 
 
-def analyze(experiment: Experiment) -> dict:
+def allocation_probability(control: int, treatment: int) -> float | None:
+    total = control + treatment
+    if total == 0:
+        return None
+    if total < 50:
+        tail = sum(math.comb(total, index) for index in range(min(control, treatment) + 1))
+        return min(1.0, 2 * tail / (2 ** total))
+    chi_square = (control - treatment) ** 2 / total
+    return math.erfc(math.sqrt(chi_square / 2))
+
+
+def analyze(
+    experiment: Experiment, *, assigned_counts: tuple[int, int] | None = None, integrity_error: str = "",
+) -> dict:
     c, t = experiment.control, experiment.treatment
     primary = difference(c, t, "activated")
     guardrail = difference(c, t, "contacts")
-    chi_square = (c.users - t.users) ** 2 / (c.users + t.users)
-    allocation_p = math.erfc(math.sqrt(chi_square / 2))
+    allocation_p = allocation_probability(*(assigned_counts or (c.users, t.users)))
+    allocation_ok = allocation_p is not None and allocation_p >= 0.01
     reached_target = min(c.users, t.users) >= experiment.target_per_arm
-    score_trustworthy = allocation_p >= 0.01 and reached_target
+    score_trustworthy = not integrity_error and allocation_ok and reached_target
     primary_pass = primary.low >= experiment.minimum_lift
     contacts_pass = guardrail.high <= experiment.contact_cap
 
-    if allocation_p < 0.01:
+    if integrity_error:
+        verdict, reason = "audit", integrity_error
+    elif not allocation_ok:
         verdict, reason = "audit", "Assignment is inconsistent with the planned 50/50 split."
     elif not reached_target:
         verdict, reason = "wait", "The planned sample size has not been reached in both arms."
@@ -130,8 +145,10 @@ def analyze(experiment: Experiment) -> dict:
         verdict, reason = "iterate", "The experiment has not established both a meaningful lift and acceptable support demand."
 
     gates = [
-        {"id": "traffic", "label": "Assignment integrity", "state": "pass" if allocation_p >= 0.01 else "fail",
-         "detail": f"50/50 allocation check · p = {allocation_p:.3g}"},
+        {"id": "traffic", "label": "Assignment integrity",
+         "state": "pass" if allocation_ok and not integrity_error else "fail",
+         "detail": integrity_error or (f"50/50 allocation check · p = {allocation_p:.3g}"
+                                      if allocation_p is not None else "No assignments at this cutoff.")},
         {"id": "sample", "label": "Planned sample", "state": "pass" if reached_target else "wait",
          "detail": f"{min(c.users, t.users):,} in the smaller arm · target {experiment.target_per_arm:,}"},
         {"id": "primary", "label": "Activation lift", "state": ("pass" if primary_pass else "fail") if score_trustworthy else "pending",

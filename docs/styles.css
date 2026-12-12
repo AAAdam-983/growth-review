@@ -89,6 +89,13 @@ h1 { font: 400 clamp(40px, 6vw, 68px)/1 Georgia, serif; letter-spacing: -.072em;
 .status { min-height: 34px; padding: 8px 0 14px; color: var(--green); font-size: 12px; }
 .custom { margin-top: 13px; }
 .custom summary { cursor: pointer; font-weight: 680; }
+.replay-help { margin-top: 7px; }
+.receipt { display: grid; gap: 8px; }
+.receipt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.receipt-grid span { font-size: 11px; color: var(--muted); padding: 6px 8px; background: #f6f0f8; border-radius: 6px; }
+.receipt-grid strong { display: block; color: var(--text); font-size: 15px; }
+.receipt summary { cursor: pointer; font-size: 12px; font-weight: 670; }
+.receipt code { display: block; color: #584272; font-size: 10px; overflow-wrap: anywhere; }
 .custom form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 11px; }
 .custom fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; padding: 8px; min-width: 0; }
 .custom label { display: block; color: var(--muted); font-size: 11px; margin: 4px; }

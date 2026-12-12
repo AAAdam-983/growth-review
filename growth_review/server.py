@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import os
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from .__main__ import reports
 from .experiment import ROOT, Experiment, analyze, load_experiment, load_experiments
 from .optimizer import build_memo
+from .replay import Event, ReplaySpec, demo_replay, replay
 
 app = FastAPI(title="Growth Review", docs_url="/api/docs", openapi_url="/api/openapi.json")
 EXPERIMENTS = {item.id: item for item in load_experiments()}
@@ -37,12 +39,28 @@ class ReviewRequest(BaseModel):
     use_model: bool = False
 
 
+class ReplayEvent(BaseModel):
+    workspace: str = Field(min_length=1, max_length=80)
+    kind: Literal["assignment", "activation", "support_contact"]
+    at: AwareDatetime
+    arm: Literal["control", "treatment"] | None = None
+
+
+class ReplayRequest(BaseModel):
+    events: list[ReplayEvent] = Field(min_length=1, max_length=25000)
+    as_of: AwareDatetime
+    window_days: int = Field(default=7, ge=1, le=90)
+    target_per_arm: int = Field(ge=1, le=100_000_000)
+    minimum_lift: float = Field(default=0.02, gt=0, lt=1)
+    contact_cap: float = Field(default=0.015, ge=0, lt=1)
+    use_model: bool = False
+
+
 def model_ready() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("ANTHROPIC_MODEL"))
 
 
-def review(experiment: Experiment, use_model: bool) -> dict:
-    analysis = analyze(experiment)
+def write_memo(analysis: dict, use_model: bool) -> dict:
     if not use_model:
         analysis["memo"] = build_memo(analysis)
         return analysis
@@ -56,9 +74,13 @@ def review(experiment: Experiment, use_model: bool) -> dict:
     return analysis
 
 
+def review(experiment: Experiment, use_model: bool) -> dict:
+    return write_memo(analyze(experiment), use_model)
+
+
 @app.get("/api/status")
 def status() -> dict:
-    return {"service": "growth-review", "claude_ready": model_ready()}
+    return {"service": "growth-review", "claude_ready": model_ready(), "event_replay": True}
 
 
 @app.get("/api/scenarios")
@@ -81,6 +103,28 @@ def analyze_custom(request: ExperimentRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return review(experiment, request.use_model)
+
+
+@app.get("/api/replay/example")
+def replay_example() -> dict:
+    result = demo_replay()
+    if result["analysis"] is not None:
+        write_memo(result["analysis"], False)
+    return result
+
+
+@app.post("/api/replay")
+def replay_events(request: ReplayRequest) -> dict:
+    spec = ReplaySpec(request.as_of, request.window_days, request.target_per_arm, request.minimum_lift,
+                      request.contact_cap)
+    try:
+        events = [Event(**row.model_dump()) for row in request.events]
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result = replay(events, spec)
+    if result["analysis"] is not None:
+        write_memo(result["analysis"], request.use_model)
+    return result
 
 
 app.mount("/", StaticFiles(directory=ROOT / "docs", html=True), name="web")

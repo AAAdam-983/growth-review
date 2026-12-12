@@ -4,7 +4,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from growth_review.__main__ import reports
-from growth_review.experiment import ROOT, Sample, analyze, difference, load_experiments
+from growth_review.experiment import ROOT, Sample, allocation_probability, analyze, difference, load_experiments
 from growth_review.optimizer import MemoPlan, build_memo
 from growth_review.server import app
 
@@ -26,6 +26,12 @@ class GrowthReviewTests(unittest.TestCase):
         self.assertLess(result.low, 1.0)
         with self.assertRaises(ValueError):
             Sample(8, 9, 1)
+
+    def test_small_allocation_uses_a_two_sided_exact_tail(self):
+        self.assertEqual(allocation_probability(1, 1), 1.0)
+        self.assertEqual(allocation_probability(0, 4), 0.125)
+        self.assertEqual(allocation_probability(4, 0), 0.125)
+        self.assertIsNone(allocation_probability(0, 0))
 
     def test_blocked_experiment_never_suggests_rollout(self):
         report = analyze(self.experiments["allocation"])
