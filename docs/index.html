@@ -1,78 +1,50 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f2eb">
-  <title>Growth Review · Experiment decisions</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="top-inner">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✳</span>Growth Review</a>
-      <div class="top-actions">
-        <span class="environment" id="environment">Synthetic experiments</span>
-        <a class="source" href="https://github.com/AAAdam-983/growth-review">Source code ↗</a>
-      </div>
-    </div>
-  </header>
-  <main class="workspace">
-    <section class="intro" aria-labelledby="title">
-      <p class="context">Product operations</p>
-      <h1 id="title">Experiment review.</h1>
-      <p>Decide whether to roll out an onboarding change with evidence and operating guardrails.</p>
-    </section>
-    <nav class="scenarios" id="scenarios" aria-label="Experiment scenarios"></nav>
-    <div class="report" id="report" aria-live="polite">Loading experiment scenarios…</div>
-    <details id="custom-panel" class="panel custom" hidden>
-      <summary>Analyze a custom sample</summary>
-      <form id="custom-form">
-        <fieldset>
-          <legend>Control</legend>
-          <label>Users <input name="control_users" type="number" min="1" value="2400" required></label>
-          <label>Activated <input name="control_activated" type="number" min="0" value="720" required></label>
-          <label>Support contacts <input name="control_contacts" type="number" min="0" value="180" required></label>
-        </fieldset>
-        <fieldset>
-          <legend>Treatment</legend>
-          <label>Users <input name="treatment_users" type="number" min="1" value="2396" required></label>
-          <label>Activated <input name="treatment_activated" type="number" min="0" value="930" required></label>
-          <label>Support contacts <input name="treatment_contacts" type="number" min="0" value="163" required></label>
-        </fieldset>
-        <fieldset>
-          <legend>Decision criteria</legend>
-          <label>Target per arm <input name="target" type="number" min="1" value="2000" required></label>
-          <label>Minimum activation lift (pp) <input name="lift" type="number" min=".01" max="99" step=".01" value="2" required></label>
-          <label>Support contact cap (pp) <input name="cap" type="number" min="0" max="99" step=".01" value="1.5" required></label>
-        </fieldset>
-        <button class="action" type="submit">Analyze sample</button>
-      </form>
-    </details>
-    <details id="replay-panel" class="panel custom" hidden>
-      <summary>Replay a JSONL event log</summary>
-      <p class="page-label replay-help">Use an explicit UTC offset for the cutoff and timestamps. Assignment and outcome rows can arrive in any order.</p>
-      <form id="replay-form">
-        <fieldset>
-          <legend>Event source</legend>
-          <label>JSONL event file <input name="events" type="file" accept=".jsonl,application/x-ndjson" required></label>
-          <label>Cutoff instant <input name="cutoff" value="2026-12-10T00:00:00Z" required></label>
-        </fieldset>
-        <fieldset>
-          <legend>Observation</legend>
-          <label>Window (days) <input name="window" type="number" min="1" max="90" value="7" required></label>
-          <label>Target per arm <input name="target" type="number" min="1" value="4" required></label>
-        </fieldset>
-        <fieldset>
-          <legend>Decision thresholds</legend>
-          <label>Minimum activation lift (pp) <input name="lift" type="number" min=".01" max="99" step=".01" value="2" required></label>
-          <label>Support contact cap (pp) <input name="cap" type="number" min="0" max="99" step=".01" value="1.5" required></label>
-        </fieldset>
-        <button class="action" type="submit">Replay events</button>
-      </form>
-    </details>
-    <p class="status" id="status" aria-live="polite"></p>
-  </main>
-</body>
-</html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth Review · 邮件投放实验</title>
+<link rel="stylesheet" href="mail.css"><script type="module" src="mail.mjs"></script>
+</head><body>
+<header><div class="wrap bar"><a class="brand" href="./"><svg width="32" height="30" viewBox="0 0 32 30" fill="none" aria-hidden="true"><rect width="32" height="30" rx="5" fill="#582850"/><path stroke="#ffd880" stroke-width="2" d="M5 9l11 8L27 9M5 22l7-7m8 0 7 7"/></svg>Growth Review</a>
+<nav><a href="#source">实验数据</a><a href="./sandbox.html">A/B 工具</a><a href="https://github.com/AAAdam-983/growth-review">GitHub ↗</a></nav></div></header>
+<main class="wrap">
+<div class="slug">HILLSTROM　/　2008　　·　　64,000 人随机实验　　·　　14 天观察窗</div>
+<h1>分人群发邮件，能比群发多赚多少？</h1>
+<p class="lead">先用 32,000 人决定发什么，再用另一半样本检验。两种邮件分别主推男装、女装，顾客按购买记录分组。</p>
+<p id="error" role="alert">正在读取实验汇总…</p>
+<div id="ready" hidden>
+<div class="spread">
+<section class="panel">
+<div class="row"><h2>01　选择投放方案</h2><span class="small">探索组 · 32,000 人</span></div>
+<div class="options" id="presets"></div>
+<div class="row meta"><span>历史购买品类</span><label>每人增量
+<select id="measure" aria-label="选择表格指标"><option value="net">净贡献 · 美元</option><option value="visit">访问率 · 百分点</option><option value="buy">购买率 · 百分点</option></select></label></div>
+<div class="choices" id="choices"></div>
+<p class="desc">每行选一个动作，数值相对该人群不发邮件的结果。深色为已选。新客由原数据的 newbie 字段定义。</p>
+<div class="controls">
+<label>假设毛利率 <b id="marginText"></b><input id="margin" aria-label="毛利率" type="range" min="5" max="90" value="40" step="5"></label>
+<label>每封综合成本 <b id="costText"></b><input id="cost" aria-label="每封成本" type="range" min="0" max="60" value="5"></label>
+</div>
+</section>
+<aside>
+<div class="receipt">
+<div class="row"><h2>02　核对结果</h2><span id="tag"></span></div>
+<p class="caption">每千名目标顾客净贡献差 · 对比全发男装</p>
+<div id="score" aria-live="polite"></div>
+<button class="cta" id="reveal">用另外 32,000 人验证 →</button>
+<div id="verdict"></div>
+<button class="download" id="export">下载本轮决策记录 ↓</button>
+</div>
+<p class="desc">净贡献 = 销售额 × 假设毛利率 − 邮件成本。未计退订、长期价值或固定成本。所有金额均为历史样本估计。</p>
+</aside>
+</div>
+<section id="diagnosis" class="panel" hidden></section>
+<section class="panel" id="source">
+<div class="row"><h2>原始实验 · 三组随机分配</h2><a href="https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html">Kevin Hillstrom ↗</a></div>
+<div id="totals" class="scroll"></div>
+<details><summary>如何理解这个对照？</summary>
+<p>全发男装是固定的简单对照。探索组的「按净贡献选」逐行挑选估计净贡献最高的动作，包括不发送。「按品类」为买过女装且没买男装的人发女装，其余发男装。访问优先只优化访问率。调整成本会重算净贡献最优动作，自选模式保留手动设置。</p>
+<p>按文件行号的哈希固定均分。验证时按该批的六群人数占比加权，各群比较各自随机分配的处理和对照。区间为两侧 95% 正态近似，共用同一动作的组直接抵消。未校正多重比较，稀少成交和长尾消费会影响精度。探索组择优有偏，见过验证集后的修改只能作探索。页面隐藏结果方便练习，数据和代码均公开。</p>
+</details></section>
+</div></main>
+<footer class="wrap row"><span>Growth Review　 /　历史实验复盘</span><a href="./campaign.json">匿名聚合数据 ↓</a></footer>
+</body></html>

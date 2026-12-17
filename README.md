@@ -1,75 +1,40 @@
-# Growth Review
+# Growth Review · 分群发邮件，能比群发多赚多少？
 
-An experiment decision workbench that reconstructs cohorts from event logs, checks release criteria, and produces a reviewed rollout memo.
+[动手排一次投放](https://aaadam-983.github.io/growth-review/) · [原始实验说明](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) · [聚合数据](docs/campaign.json) · [原 A/B 工具与 API](SANDBOX.md)
 
-**[Open the interactive demo](https://aaadam-983.github.io/growth-review/)** · [Decision policy](#decision-policy) · [Run locally](#run-locally)
+Kevin Hillstrom 在 2008 年公开了一次随机邮件实验。64,000 名顾客分别收到男装邮件、女装邮件或不收邮件，随后观察两周。这里借用这次实验回答一个排期问题。若下周只够制作一封邮件，额外做第二封、维护六套分群规则，值不值得？
 
-![Growth Review replay receipt, decision checks, and experiment metrics](assets/preview.png)
+**这次回放里，没有足够证据说明分群值得增加制作成本。** 固定对照为全发男装。默认按 40% 毛利率和每封 0.05 美元综合成本估算，两项都是可调假设。以下金额为每千名目标顾客的估计净贡献差，包含不触达的人。未扣额外制作费。
 
-## Product problem
+| 与全发男装相比 | 探索组 32,000 人 | 另一半 32,000 人 | 验证组近似 95% 区间 |
+| --- | ---: | ---: | ---: |
+| 每群选净贡献最高的动作 | +$63.77 | −$75.31 | [−$207.60, +$56.99] |
+| 只优化访问率 | −$12.38 | −$29.45 | [−$101.54, +$42.65] |
+| 按历史品类匹配 | +$10.27 | −$4.65 | [−$109.28, +$99.97] |
 
-A growth team needs to know whether an onboarding change is worth rolling out. More activations can come with higher support costs. Duplicate outcomes, incomplete windows, and cross-arm assignments can also make an apparent lift unreliable.
+## 追到一群人
 
-### Event replay
+按净贡献选，第一组「只买过男装的老客」在探索样本中被排除。该群发男装相对不发的人均贡献差是 −$0.174，到了验证样本却是 +$0.208。再看「两类都买的新客」，探索组两封邮件各自只有 13、11 位买家，销售额却使女装邮件略胜。验证组中，女装邮件相对不发变成负值。**14 天内只有 578 位顾客购买**，把少数订单带来的排序当成长期偏好，风险很高。
 
-Replay takes timestamped assignment, activation, and support-contact events and freezes the analysis at an explicit cutoff. It normalizes timestamps to UTC, keeps the earliest assignment, counts each outcome once per eligible workspace, and requires a complete post-assignment observation window. A workspace assigned to both arms triggers an audit.
+打开演示，点击「用另外 32,000 人验证」，可逐组追踪哪一项改变了结果。改成「访问优先」、改变成本或点选任一行，能检查另一套方案并下载复盘记录。验证组一旦看过，后续改动只算探索。
 
-The replay receipt lists the sample and exclusions. Its SHA-256 fingerprint covers the normalized, in-cutoff events and experiment contract. Replaying the same snapshot in a different row order yields the same fingerprint. Select **Event replay** in the online demo to see a decision blocked by assignment contamination.
+## 估计方法与边界
 
-## Decision policy
+1. 按固定文件行号的 SHA-256 排序，前一半探索，后一半验证。原始文件没有可用的顾客 ID 或时间序列，不能用它做跨期验证。对照和假设属于事后研究设计。
+2. 用购买过的品类和新老客标记分六群，候选动作为不发、男装、女装。每个动作的净贡献 = 该群随机分配到该动作的**全部顾客**人均销售额 × 毛利率 − 触达成本。品类不代表顾客性别。
+3. 验证时固定策略，按验证组各群占比加权两种策略的差。同一群使用相同动作时完全抵消，不重复计入方差。其余群使用两臂样本均值方差之和，按权重平方累加。区间采用固定人群构成的正态近似，未计入策略选择或多重比较，长尾消费与稀疏成交可能影响精度。页面底部的全样本购买率差单独采用 Newcombe–Wilson 区间。
+4. 下一轮可将简单群发和冻结的分群方案随机分配到新的顾客，预先约定最小可接受增量并记录退订率。此处没有退订、真实成本或后续留存数据，不能声称线上利润增长。
 
-| Check | Operational rule |
-| --- | --- |
-| Assignment integrity | Flag a 50/50 allocation mismatch or cross-arm exposure before making an effect decision. |
-| Sample readiness | Require the planned sample in both arms and a complete observation window for each included workspace. |
-| Activation | Require the lower 95% interval bound to meet the minimum practical lift before rollout. |
-| Support workload | Require the upper interval bound on additional contacts to stay within the guardrail. |
+## 复算
 
-The engine uses Newcombe–Wilson intervals for differences in independent proportions and assumes a fixed analysis point. The five aggregate demos cover staged rollout, stop, iterate, wait, and audit. The default activation lift target is +2.00 percentage points and the support-contact cap is +1.50 percentage points. Segment results are exploratory.
+Python 3.11+ 和 Node.js 24。原始数据由 [scikit-uplift 的数据发布仓库](https://github.com/maks-sh/scikit-uplift-data/releases/tag/hillstrom-v1) 提供。脚本校验固定压缩包的 SHA-256，输出每组人数、访问、购买、销售额与金额平方和。仓库不存客户级数据。
 
-```mermaid
-flowchart LR
-  A[Assignment and outcome log] --> R[Observation window replay]
-  R --> G[Integrity checks and statistical gates]
-  G --> C[Claude proposes an evidence plan]
-  C --> V[Deterministic policy evaluator]
-  V -->|Missing facts or disallowed action| C
-  V -->|Pass or verified fallback| M[Decision memo]
-```
-
-Claude selects evidence and an approved next action through a structured tool. The evaluator rejects unsupported actions and missing facts. The server computes the numeric results and verdict, and the memo falls back to a verified template after three attempts.
-
-## Run locally
-
-Python 3.11 or later.
-
-```bash
+```sh
+python -m growth_review.campaign
+node --test tests/policy.test.mjs
 python -m pip install -r requirements.txt
-python -m uvicorn growth_review.server:app --host 127.0.0.1 --port 8081
+python -m unittest discover -s tests
+python -m http.server 8081 --directory docs --bind 127.0.0.1
 ```
 
-Open the [workbench](http://127.0.0.1:8081/) or the [API reference](http://127.0.0.1:8081/api/docs). The local interface accepts aggregate inputs or a JSONL event log.
-
-| Endpoint | Purpose |
-| --- | --- |
-| GET /api/scenarios | Read the aggregate case library |
-| POST /api/analyze | Evaluate a two-arm experiment from aggregate counts |
-| GET /api/replay/example | Read an auditable replay of a synthetic event stream |
-| POST /api/replay | Rebuild cohorts and evaluate the result from timestamped events |
-| POST /api/experiments/{id}/review | Review a predefined case, with optional Claude memo writing |
-
-Install `requirements-live.txt` and set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` on the server to enable **Review with Claude**. The writer receives the approved aggregate evidence and actions. The event log stays in the application.
-
-```bash
-python -m growth_review replay
-python -m growth_review replay --input examples/event-replay.jsonl --as-of 2026-12-10T00:00:00Z --window-days 7 --target-per-arm 4
-python -m growth_review export
-python -m growth_review export-replay
-python -m unittest discover -s tests -v
-```
-
-The suite covers contradictory assignments, time-zone normalization, reproducible receipts, incomplete cohorts, operating guardrails, and structured Claude responses through a simulated API transport.
-
-## Credits
-
-The bounded writer and evaluator workflow adapts an Anthropic Cookbook example. Upstream revision and copyright details are in [Third-party notices](THIRD_PARTY.md) and [LICENSE](LICENSE).
+首条命令也可追加本地原始 .csv.gz 路径。主案例无需模型密钥。保留的 [A/B 事件回放](https://aaadam-983.github.io/growth-review/sandbox.html) 使用模拟工作区，另含可选的 Claude 备忘录流程。[来源和改动](THIRD_PARTY.md)。

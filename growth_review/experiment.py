@@ -91,9 +91,15 @@ def wilson(successes: int, users: int) -> tuple[float, float]:
 def difference(control: Sample, treatment: Sample, feature: str) -> Difference:
     c_success = getattr(control, feature)
     t_success = getattr(treatment, feature)
-    c_rate, t_rate = c_success / control.users, t_success / treatment.users
-    c_low, c_high = wilson(c_success, control.users)
-    t_low, t_high = wilson(t_success, treatment.users)
+    return rate_difference(c_success, control.users, t_success, treatment.users)
+
+
+def rate_difference(c_success: int, c_n: int, t_success: int, t_n: int) -> Difference:
+    if not (0 <= c_success <= c_n and 0 <= t_success <= t_n and min(c_n, t_n) > 0):
+        raise ValueError("Invalid binary outcome counts")
+    c_rate, t_rate = c_success / c_n, t_success / t_n
+    c_low, c_high = wilson(c_success, c_n)
+    t_low, t_high = wilson(t_success, t_n)
     lift = t_rate - c_rate
     low = max(-1.0, lift - math.hypot(t_rate - t_low, c_high - c_rate))
     high = min(1.0, lift + math.hypot(t_high - t_rate, c_rate - c_low))
